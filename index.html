@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Englisch üben: some/any & much/many</title>
+<style>
+:root{
+  --bg1:#7c3aed; --bg2:#2563eb; --card:#fff; --ink:#1f2937; --muted:#6b7280;
+  --accent:#f59e0b; --good:#16a34a; --good-bg:#dcfce7; --bad:#dc2626; --bad-bg:#fee2e2;
+  --chip:#eef2ff; --chip-br:#c7d2fe; --sel:#4f46e5;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:var(--ink); background:linear-gradient(135deg,var(--bg1),var(--bg2));
+  min-height:100vh; padding:16px; font-size:20px; line-height:1.4;
+}
+#app{max-width:760px; margin:0 auto;}
+.hidden{display:none !important;}
+h1{font-size:2.2rem; margin:.2em 0 0; text-align:center; color:#fff;}
+.subtitle{text-align:center; color:#e0e7ff; margin:.2em 0 1em; font-size:1.3rem; font-weight:600;}
+.panel,.card{background:var(--card); border-radius:22px; padding:24px; box-shadow:0 10px 30px rgba(0,0,0,.18);}
+.panel h2{font-size:1.15rem; margin:1em 0 .5em; color:var(--muted);}
+.panel h2:first-child{margin-top:0;}
+.choices{display:flex; flex-wrap:wrap; gap:12px;}
+.choice{font-size:1.05rem; padding:12px 18px; border-radius:14px; cursor:pointer;
+  border:2px solid var(--chip-br); background:var(--chip); color:var(--ink); font-weight:600;}
+.choice.selected{background:var(--sel); border-color:var(--sel); color:#fff;}
+button{font-family:inherit;}
+.primary{background:var(--accent); color:#fff; border:none; border-radius:14px; padding:14px 22px; font-size:1.1rem; font-weight:700; cursor:pointer;}
+.primary:disabled{opacity:.5; cursor:not-allowed;}
+.big{display:block; width:100%; margin-top:18px; font-size:1.3rem; padding:18px;}
+.ghost{background:transparent; border:2px solid #fff; color:#fff; border-radius:12px; padding:8px 14px; font-weight:700; cursor:pointer;}
+.best{text-align:center; margin:14px 0 0; color:var(--muted); font-weight:600;}
+.hint{color:var(--bad); min-height:1.2em; margin:.4em 0 0; font-size:.95rem;}
+.statusbar{display:flex; align-items:center; gap:10px; margin-bottom:14px; color:#fff;}
+.statusbar .stat{background:rgba(255,255,255,.18); padding:8px 14px; border-radius:12px; font-weight:700;}
+.statusbar #menuBtn{margin-right:auto;}
+.card{min-height:280px;}
+.instruction{font-size:1.05rem; color:var(--muted); font-weight:600; margin:0 0 14px;}
+.sentence{font-size:1.6rem; font-weight:600; margin:.3em 0 1em; line-height:1.5;}
+.gap{display:inline-block; min-width:84px; text-align:center; border-bottom:3px solid var(--sel); color:var(--sel); font-weight:700; padding:0 6px;}
+.gap.filled{border-bottom-color:var(--accent);}
+.gap-input{font:inherit; font-weight:700; color:var(--sel); width:120px; text-align:center; border:none; border-bottom:3px solid var(--sel); background:#f8fafc; padding:2px 6px; outline:none;}
+.gap-input.wrong{color:var(--bad); border-bottom-color:var(--bad);}
+.options{display:flex; flex-wrap:wrap; gap:14px; margin-top:10px;}
+.option,.chip{font-size:1.25rem; font-weight:700; padding:16px 26px; border-radius:16px; cursor:pointer; border:2px solid var(--chip-br); background:var(--chip); color:var(--ink); min-width:120px;}
+.option.tf{min-width:160px;}
+.option.correct,.chip.correct{background:var(--good-bg); border-color:var(--good); color:var(--good);}
+.option.wrong,.chip.wrong{background:var(--bad-bg); border-color:var(--bad); color:var(--bad);}
+.option:disabled,.chip:disabled{cursor:default;}
+.feedback{margin-top:16px; padding:16px; border-radius:14px;}
+.feedback.ok{background:var(--good-bg);}
+.feedback.no{background:var(--bad-bg);}
+.result{font-size:1.3rem; font-weight:800; margin:0 0 6px;}
+.feedback.ok .result{color:var(--good);}
+.feedback.no .result{color:var(--bad);}
+.explain{margin:0; font-size:1.05rem; color:var(--ink);}
+#confetti{position:fixed; inset:0; pointer-events:none; overflow:hidden;}
+.confetti-piece{position:absolute; top:-40px; font-size:1.8rem; animation:fall 1.3s ease-in forwards;}
+@keyframes fall{ to{ transform:translateY(102vh) rotate(360deg); opacity:.2; } }
+:focus-visible{outline:3px solid #fde68a; outline-offset:2px;}
+@media (max-width:520px){ body{font-size:18px;} .sentence{font-size:1.35rem;} h1{font-size:1.8rem;} }
+</style>
+</head>
+<body>
+<main id="app">
+  <section id="start">
+    <h1>🎒 Englisch üben</h1>
+    <p class="subtitle">some / any &amp; much / many</p>
+    <div class="panel">
+      <h2>1. Wähle dein Thema</h2>
+      <div class="choices" id="topicChoices">
+        <button class="choice selected" data-topic="someany">some / any</button>
+        <button class="choice" data-topic="muchmany">much / many</button>
+        <button class="choice" data-topic="mixed">gemischt</button>
+      </div>
+      <h2>2. Übungsarten</h2>
+      <div class="choices" id="typeChoices">
+        <button class="choice selected" data-type="mc">Auswählen</button>
+        <button class="choice selected" data-type="cloze">Tippen</button>
+        <button class="choice selected" data-type="assign">Zuordnen</button>
+        <button class="choice selected" data-type="truefalse">Richtig/Falsch</button>
+      </div>
+      <p class="hint" id="typeHint"></p>
+      <button id="startBtn" class="primary big">Los geht's! ▶</button>
+      <p class="best">🏆 Beste Serie: <span id="startBest">0</span></p>
+    </div>
+  </section>
+
+  <section id="play" class="hidden">
+    <header class="statusbar">
+      <button id="menuBtn" class="ghost">☰ Menü</button>
+      <div class="stat">⭐ <span id="score">0</span></div>
+      <div class="stat">🔥 Serie <span id="streak">0</span></div>
+      <div class="stat">🏆 <span id="best">0</span></div>
+    </header>
+    <div class="card">
+      <p class="instruction" id="instruction"></p>
+      <div class="exercise" id="exercise"></div>
+      <div class="feedback hidden" id="feedback">
+        <p class="result" id="result"></p>
+        <p class="explain" id="explain"></p>
+      </div>
+    </div>
+    <button id="nextBtn" class="primary big hidden">Weiter ▶</button>
+  </section>
+</main>
+<div id="confetti" aria-hidden="true"></div>
+
+<script id="engine-script">
+var Engine = {};
+(function () {
+  "use strict";
+  // ====== DATA (Task 2) ======
+  // ====== HELPERS (Task 2) ======
+  // ====== SOME/ANY (Task 3) ======
+  // ====== MUCH/MANY (Task 4) ======
+  // ====== GAP SHAPING (Task 5) ======
+  // ====== TRUE/FALSE (Task 6) ======
+  // ====== GENERATE (Task 7) ======
+  // ====== CHECK (Task 8) ======
+})();
+</script>
+
+<script>
+/* UI / GLUE – wird in Task 9 implementiert */
+(function(){ "use strict"; })();
+</script>
+</body>
+</html>
