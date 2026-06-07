@@ -251,8 +251,184 @@ var Engine = {};
 </script>
 
 <script>
-/* UI / GLUE – wird in Task 9 implementiert */
-(function(){ "use strict"; })();
+(function(){
+  "use strict";
+  var E = Engine;
+  var BEST_KEY = "someany-muchmany-best-streak";
+  var state = { mode:"someany", types:["mc","cloze","assign","truefalse"], score:0, streak:0, best:0, current:null, answered:false };
+
+  function $(id){ return document.getElementById(id); }
+  var startScreen=$("start"), playScreen=$("play");
+  var topicChoices=$("topicChoices"), typeChoices=$("typeChoices"), typeHint=$("typeHint"), startBtn=$("startBtn");
+  var instructionEl=$("instruction"), exerciseEl=$("exercise");
+  var feedbackEl=$("feedback"), resultEl=$("result"), explainEl=$("explain");
+  var nextBtn=$("nextBtn"), menuBtn=$("menuBtn");
+  var scoreEl=$("score"), streakEl=$("streak"), bestEl=$("best"), startBestEl=$("startBest");
+
+  function loadBest(){
+    var v=0; try{ v=parseInt(localStorage.getItem(BEST_KEY),10)||0; }catch(e){ v=0; }
+    state.best=v; bestEl.textContent=v; startBestEl.textContent=v;
+  }
+  function saveBest(){
+    if(state.streak>state.best){ state.best=state.streak; try{ localStorage.setItem(BEST_KEY,String(state.best)); }catch(e){} }
+    bestEl.textContent=state.best; startBestEl.textContent=state.best;
+  }
+
+  topicChoices.addEventListener("click", function(e){
+    var b=e.target.closest(".choice"); if(!b) return;
+    [].forEach.call(topicChoices.children, function(c){ c.classList.remove("selected"); });
+    b.classList.add("selected"); state.mode=b.dataset.topic;
+  });
+  typeChoices.addEventListener("click", function(e){
+    var b=e.target.closest(".choice"); if(!b) return;
+    b.classList.toggle("selected"); updateTypes();
+  });
+  function updateTypes(){
+    state.types=[].filter.call(typeChoices.children, function(c){ return c.classList.contains("selected"); })
+                  .map(function(c){ return c.dataset.type; });
+    typeHint.textContent = state.types.length ? "" : "Bitte mindestens eine Übungsart wählen.";
+    startBtn.disabled = state.types.length===0;
+  }
+
+  startBtn.addEventListener("click", startGame);
+  menuBtn.addEventListener("click", goToMenu);
+  nextBtn.addEventListener("click", nextRound);
+
+  function startGame(){
+    if(!state.types.length) return;
+    state.score=0; state.streak=0; state.current=null;
+    scoreEl.textContent=0; streakEl.textContent=0;
+    startScreen.classList.add("hidden"); playScreen.classList.remove("hidden");
+    nextRound();
+  }
+  function goToMenu(){
+    saveBest(); playScreen.classList.add("hidden"); startScreen.classList.remove("hidden");
+  }
+
+  function nextRound(){
+    state.answered=false;
+    feedbackEl.classList.add("hidden"); feedbackEl.classList.remove("ok","no");
+    nextBtn.classList.add("hidden");
+    exerciseEl.innerHTML="";
+    var prevKey = state.current ? state.current.key : null;
+    var item = E.generateItem({ mode:state.mode, types:state.types, avoidKey:prevKey });
+    state.current=item;
+    RENDERERS[item.exercise](item);
+  }
+
+  function sentenceWithGap(item, gapEl){
+    var frag=document.createDocumentFragment();
+    frag.appendChild(document.createTextNode(item.before));
+    frag.appendChild(gapEl);
+    frag.appendChild(document.createTextNode(item.after));
+    return frag;
+  }
+
+  function renderMC(item){
+    instructionEl.textContent="Wähle das richtige Wort:";
+    var gap=document.createElement("span"); gap.className="gap"; gap.textContent="_____";
+    var p=document.createElement("p"); p.className="sentence"; p.appendChild(sentenceWithGap(item,gap));
+    exerciseEl.appendChild(p);
+    var opts=document.createElement("div"); opts.className="options";
+    item.options.forEach(function(opt){
+      var btn=document.createElement("button"); btn.className="option"; btn.textContent=opt;
+      btn.addEventListener("click", function(){ if(state.answered) return; gap.textContent=opt; evaluate(opt, btn, opts, null); });
+      opts.appendChild(btn);
+    });
+    exerciseEl.appendChild(opts);
+  }
+
+  function renderCloze(item){
+    instructionEl.textContent="Setze "+item.pair[0]+" oder "+item.pair[1]+" ein. Tippe das fehlende Wort:";
+    var input=document.createElement("input"); input.type="text"; input.className="gap-input";
+    input.autocomplete="off"; input.setAttribute("autocapitalize","off"); input.setAttribute("spellcheck","false");
+    var p=document.createElement("p"); p.className="sentence"; p.appendChild(sentenceWithGap(item,input));
+    exerciseEl.appendChild(p);
+    var btn=document.createElement("button"); btn.className="primary"; btn.textContent="Prüfen";
+    function submit(){ if(state.answered) return; if(!input.value.trim()) return; evaluate(input.value, null, null, input); }
+    btn.addEventListener("click", submit);
+    input.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); submit(); } });
+    exerciseEl.appendChild(btn);
+    setTimeout(function(){ input.focus(); }, 0);
+  }
+
+  function renderAssign(item){
+    instructionEl.textContent="Tippe das passende Wort an – es springt in die Lücke:";
+    var gap=document.createElement("span"); gap.className="gap drop"; gap.textContent="_____";
+    var p=document.createElement("p"); p.className="sentence"; p.appendChild(sentenceWithGap(item,gap));
+    exerciseEl.appendChild(p);
+    var chips=document.createElement("div"); chips.className="options";
+    item.options.forEach(function(opt){
+      var chip=document.createElement("button"); chip.className="chip"; chip.textContent=opt;
+      chip.addEventListener("click", function(){ if(state.answered) return; gap.textContent=opt; gap.classList.add("filled"); evaluate(opt, chip, chips, null); });
+      chips.appendChild(chip);
+    });
+    exerciseEl.appendChild(chips);
+  }
+
+  function renderTrueFalse(item){
+    instructionEl.textContent="Ist dieser Satz richtig?";
+    var p=document.createElement("p"); p.className="sentence"; p.textContent=item.sentence;
+    exerciseEl.appendChild(p);
+    var opts=document.createElement("div"); opts.className="options";
+    [["✓ Richtig", true], ["✗ Falsch", false]].forEach(function(pairv){
+      var btn=document.createElement("button"); btn.className="option tf"; btn.textContent=pairv[0];
+      btn.dataset.val = String(pairv[1]);
+      btn.addEventListener("click", function(){ if(state.answered) return; evaluate(pairv[1], btn, opts, null); });
+      opts.appendChild(btn);
+    });
+    exerciseEl.appendChild(opts);
+  }
+
+  var RENDERERS = { mc:renderMC, cloze:renderCloze, assign:renderAssign, truefalse:renderTrueFalse };
+
+  function evaluate(given, chosenBtn, group, inputEl){
+    if(state.answered) return; state.answered=true;
+    var item=state.current; var correct=E.checkAnswer(item, given);
+    if(group){ [].forEach.call(group.querySelectorAll("button"), function(b){ b.disabled=true; }); }
+    if(inputEl){ inputEl.disabled=true; }
+    if(group){
+      [].forEach.call(group.querySelectorAll("button"), function(b){
+        var thisCorrect = (item.exercise==="truefalse") ? ((b.dataset.val==="true")===item.isCorrect) : (E.normalize(b.textContent)===E.normalize(item.answer));
+        if(thisCorrect) b.classList.add("correct");
+      });
+    }
+    if(!correct && chosenBtn){ chosenBtn.classList.add("wrong"); }
+    if(!correct && inputEl){ inputEl.classList.add("wrong"); }
+    if(correct){ state.score+=10; state.streak+=1; } else { state.streak=0; }
+    scoreEl.textContent=state.score; streakEl.textContent=state.streak; saveBest();
+    showFeedback(item, correct);
+    if(correct && state.streak%5===0){ celebrate(); }
+    nextBtn.classList.remove("hidden");
+    setTimeout(function(){ nextBtn.focus(); }, 0);
+  }
+
+  function showFeedback(item, correct){
+    feedbackEl.classList.remove("hidden");
+    feedbackEl.classList.toggle("ok", correct); feedbackEl.classList.toggle("no", !correct);
+    if(item.exercise==="truefalse"){
+      resultEl.textContent = correct ? "✓ Richtig!" : "✗ Leider falsch.";
+      explainEl.textContent = item.isCorrect ? ("Der Satz ist korrekt.  "+item.explanation)
+                                             : ("Richtig wäre: „"+item.correctedSentence+"“  –  "+item.explanation);
+    } else {
+      resultEl.textContent = correct ? "✓ Richtig!" : "✗ Leider falsch.";
+      explainEl.textContent = correct ? item.explanation : ("Richtig ist „"+item.answer+"“.  "+item.explanation);
+    }
+  }
+
+  function celebrate(){
+    var c=$("confetti"); var emojis=["🎉","⭐","🎊","🌟","👏"];
+    for(var i=0;i<16;i++){
+      (function(i){
+        var s=document.createElement("span"); s.className="confetti-piece"; s.textContent=emojis[i%emojis.length];
+        s.style.left=(4+i*6)+"%"; s.style.animationDelay=(i*0.04)+"s";
+        c.appendChild(s); setTimeout(function(){ if(s.parentNode) s.parentNode.removeChild(s); }, 1400);
+      })(i);
+    }
+  }
+
+  loadBest(); updateTypes();
+})();
 </script>
 </body>
 </html>
