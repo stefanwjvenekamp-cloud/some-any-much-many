@@ -168,7 +168,35 @@ var Engine = {};
       fullSentence:parts.full, explanation:SOMEANY_EXPLANATION[type] };
   }
   Engine.splitFrame = splitFrame; Engine.buildSomeAny = buildSomeAny;
-  // ====== MUCH/MANY (Task 4) ======
+  // ====== MUCH/MANY ======
+  var MUCHMANY_FRAMES = {
+    uncountable: {
+      question: ["How ___ {N} is there?", "How ___ {N} do you want?", "How ___ {N} have we got?"],
+      negative: ["There isn't ___ {N}.", "We haven't got ___ {N}.", "He hasn't got ___ {N}."]
+    },
+    countable: {
+      question:  ["How ___ {N} are there?", "How ___ {N} do you want?", "How ___ {N} have you got?"],
+      negative:  ["There aren't ___ {N}.", "We haven't got ___ {N}.", "They haven't got ___ {N}."],
+      statement: ["There are ___ {N}.", "I have got ___ {N}.", "She has got ___ {N}."]
+    }
+  };
+  function buildMuchMany(opts){
+    opts = opts || {}; var rng = opts.rng || Math.random;
+    var nounKind = opts.nounKind || pick(["uncountable","countable"], rng);
+    var noun = opts.noun || pick(NOUNS[nounKind], rng);
+    var answer = nounKind === "uncountable" ? "much" : "many";
+    var frameTypes = Object.keys(MUCHMANY_FRAMES[nounKind]);
+    var type = (opts.type && MUCHMANY_FRAMES[nounKind][opts.type]) ? opts.type : pick(frameTypes, rng);
+    var template = pick(MUCHMANY_FRAMES[nounKind][type], rng);
+    var parts = splitFrame(template, noun, answer);
+    var explanation = nounKind === "uncountable"
+      ? '„' + noun + '" ist unzählbar → much.'
+      : '„' + noun + '" ist zählbar (Plural) → many.';
+    return { topic:"muchmany", sentenceType:type, nounKind:nounKind, noun:noun,
+      before:parts.before, after:parts.after, answer:answer, pair:["much","many"],
+      fullSentence:parts.full, explanation:explanation };
+  }
+  Engine.buildMuchMany = buildMuchMany;
   // ====== GAP SHAPING (Task 5) ======
   // ====== TRUE/FALSE (Task 6) ======
   // ====== GENERATE (Task 7) ======
