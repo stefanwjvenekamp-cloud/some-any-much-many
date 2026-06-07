@@ -133,7 +133,41 @@ var Engine = {};
   }
   function normalize(s){ return String(s == null ? "" : s).trim().toLowerCase(); }
   Engine.pick = pick; Engine.shuffle = shuffle; Engine.normalize = normalize;
-  // ====== SOME/ANY (Task 3) ======
+  // ====== SOME/ANY ======
+  var SOMEANY_FRAMES = {
+    uncountable: {
+      statement: ["There is ___ {N}.", "I have got ___ {N}.", "We need ___ {N}."],
+      negative:  ["There isn't ___ {N}.", "I haven't got ___ {N}.", "We don't need ___ {N}."],
+      question:  ["Is there ___ {N}?", "Have you got ___ {N}?", "Do you need ___ {N}?"]
+    },
+    countable: {
+      statement: ["There are ___ {N}.", "I have got ___ {N}.", "We need ___ {N}."],
+      negative:  ["There aren't ___ {N}.", "I haven't got ___ {N}.", "We don't need ___ {N}."],
+      question:  ["Are there ___ {N}?", "Have you got ___ {N}?", "Do you need ___ {N}?"]
+    }
+  };
+  var SOMEANY_ANSWER = { statement: "some", negative: "any", question: "any" };
+  var SOMEANY_EXPLANATION = { statement: "Aussagesatz → some.", negative: "Verneinung → any.", question: "Frage → any." };
+
+  function splitFrame(template, noun, word){
+    var withNoun = template.replace("{N}", noun);
+    var idx = withNoun.indexOf("___");
+    return { before: withNoun.slice(0, idx), after: withNoun.slice(idx + 3),
+      full: withNoun.slice(0, idx) + word + withNoun.slice(idx + 3) };
+  }
+  function buildSomeAny(opts){
+    opts = opts || {}; var rng = opts.rng || Math.random;
+    var nounKind = opts.nounKind || pick(["uncountable","countable"], rng);
+    var noun = opts.noun || pick(NOUNS[nounKind], rng);
+    var type = opts.type || pick(["statement","negative","question"], rng);
+    var template = pick(SOMEANY_FRAMES[nounKind][type], rng);
+    var answer = SOMEANY_ANSWER[type];
+    var parts = splitFrame(template, noun, answer);
+    return { topic:"someany", sentenceType:type, nounKind:nounKind, noun:noun,
+      before:parts.before, after:parts.after, answer:answer, pair:["some","any"],
+      fullSentence:parts.full, explanation:SOMEANY_EXPLANATION[type] };
+  }
+  Engine.splitFrame = splitFrame; Engine.buildSomeAny = buildSomeAny;
   // ====== MUCH/MANY (Task 4) ======
   // ====== GAP SHAPING (Task 5) ======
   // ====== TRUE/FALSE (Task 6) ======
