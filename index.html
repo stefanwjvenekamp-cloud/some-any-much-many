@@ -197,7 +197,14 @@ var Engine = {};
       fullSentence:parts.full, explanation:explanation };
   }
   Engine.buildMuchMany = buildMuchMany;
-  // ====== GAP SHAPING (Task 5) ======
+  // ====== GAP SHAPING ======
+  function makeGapItem(base, exercise, rng){
+    return { topic:base.topic, exercise:exercise, before:base.before, after:base.after,
+      answer:base.answer, options:shuffle(base.pair, rng), pair:base.pair,
+      explanation:base.explanation, sentenceType:base.sentenceType, nounKind:base.nounKind, noun:base.noun,
+      key:[base.topic, exercise, base.sentenceType, base.noun, base.answer].join("|") };
+  }
+  Engine.makeGapItem = makeGapItem;
   // ====== TRUE/FALSE (Task 6) ======
   // ====== GENERATE (Task 7) ======
   // ====== CHECK (Task 8) ======
