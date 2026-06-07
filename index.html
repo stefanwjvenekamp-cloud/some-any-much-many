@@ -225,7 +225,22 @@ var Engine = {};
       key:[topic,"truefalse",base.sentenceType,base.noun,shownWord,isCorrect].join("|") };
   }
   Engine.makeTrueFalseItem = makeTrueFalseItem;
-  // ====== GENERATE (Task 7) ======
+  // ====== GENERATE ======
+  function generateItem(opts){
+    opts = opts || {}; var rng = opts.rng || Math.random;
+    var mode = opts.mode || "mixed";
+    var types = (opts.types && opts.types.length) ? opts.types : ["mc","cloze","assign","truefalse"];
+    var avoidKey = opts.avoidKey; var item = null;
+    for (var attempt = 0; attempt < 12; attempt++){
+      var topic = mode === "mixed" ? pick(["someany","muchmany"], rng) : mode;
+      var exercise = pick(types, rng);
+      if (exercise === "truefalse"){ item = makeTrueFalseItem({ topic:topic, rng:rng }); }
+      else { var base = topic === "someany" ? buildSomeAny({ rng:rng }) : buildMuchMany({ rng:rng }); item = makeGapItem(base, exercise, rng); }
+      if (item.key !== avoidKey) break;
+    }
+    return item;
+  }
+  Engine.generateItem = generateItem;
   // ====== CHECK (Task 8) ======
 })();
 </script>
