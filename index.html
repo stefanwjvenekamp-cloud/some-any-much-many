@@ -205,7 +205,26 @@ var Engine = {};
       key:[base.topic, exercise, base.sentenceType, base.noun, base.answer].join("|") };
   }
   Engine.makeGapItem = makeGapItem;
-  // ====== TRUE/FALSE (Task 6) ======
+  // ====== TRUE/FALSE ======
+  var WRONG_WORD = { some:"any", any:"some", much:"many", many:"much" };
+  function makeTrueFalseItem(opts){
+    opts = opts || {}; var rng = opts.rng || Math.random; var topic = opts.topic;
+    var isCorrect = (typeof opts.isCorrect === "boolean") ? opts.isCorrect : (rng() < 0.5);
+    var base;
+    if (topic === "someany"){
+      base = isCorrect ? buildSomeAny({ rng:rng })
+                       : buildSomeAny({ rng:rng, type: pick(["statement","negative"], rng) });
+    } else {
+      base = buildMuchMany({ rng:rng });
+    }
+    var shownWord = isCorrect ? base.answer : WRONG_WORD[base.answer];
+    var sentence = base.before + shownWord + base.after;
+    return { topic:topic, exercise:"truefalse", sentence:sentence, isCorrect:isCorrect,
+      correctedSentence:base.fullSentence, pair:base.pair, explanation:base.explanation,
+      sentenceType:base.sentenceType, nounKind:base.nounKind, noun:base.noun, answer:base.answer,
+      key:[topic,"truefalse",base.sentenceType,base.noun,shownWord,isCorrect].join("|") };
+  }
+  Engine.makeTrueFalseItem = makeTrueFalseItem;
   // ====== GENERATE (Task 7) ======
   // ====== CHECK (Task 8) ======
 })();
