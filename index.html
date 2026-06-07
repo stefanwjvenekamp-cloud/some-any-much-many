@@ -114,8 +114,25 @@ button{font-family:inherit;}
 var Engine = {};
 (function () {
   "use strict";
-  // ====== DATA (Task 2) ======
-  // ====== HELPERS (Task 2) ======
+  // ====== DATA ======
+  var NOUNS = {
+    uncountable: ["water","milk","juice","lemonade","bread","cheese","butter",
+      "sugar","salt","rice","tea","coffee","soup","money","time","homework"],
+    countable: ["apples","bananas","oranges","eggs","books","pens","pencils",
+      "friends","brothers","sisters","cars","dogs","cats","chairs","tables",
+      "students","sandwiches","sweets","cookies","photos","games","questions","ideas"]
+  };
+  Engine.NOUNS = NOUNS;
+
+  // ====== HELPERS ======
+  function pick(arr, rng){ rng = rng || Math.random; return arr[Math.floor(rng() * arr.length)]; }
+  function shuffle(arr, rng){
+    rng = rng || Math.random; var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--){ var j = Math.floor(rng() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function normalize(s){ return String(s == null ? "" : s).trim().toLowerCase(); }
+  Engine.pick = pick; Engine.shuffle = shuffle; Engine.normalize = normalize;
   // ====== SOME/ANY (Task 3) ======
   // ====== MUCH/MANY (Task 4) ======
   // ====== GAP SHAPING (Task 5) ======
