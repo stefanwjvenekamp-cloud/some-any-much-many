@@ -1,0 +1,5 @@
+# Lokale Planungs-/Design-Dokumente (nicht veröffentlichen)
+docs/
+
+# macOS
+.DS_Store
