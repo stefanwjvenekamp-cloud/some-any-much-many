@@ -241,7 +241,12 @@ var Engine = {};
     return item;
   }
   Engine.generateItem = generateItem;
-  // ====== CHECK (Task 8) ======
+  // ====== CHECK ======
+  function checkAnswer(item, given){
+    if (item.exercise === "truefalse"){ return given === item.isCorrect; }
+    return normalize(given) === normalize(item.answer);
+  }
+  Engine.checkAnswer = checkAnswer;
 })();
 </script>
 
